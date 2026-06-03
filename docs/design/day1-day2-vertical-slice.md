@@ -11,6 +11,8 @@ Create the first playable learning slice for a fantasy academy RPG where real CC
 
 The purpose is to prove the core learning loop before expanding into broader RPG, MMO, combat, or exam-prep systems.
 
+This slice depends on the Game Foundation MVP: character creation, player name, simple avatar selection, inventory, and basic interactions.
+
 ## Design Principles
 
 - Use real CCNA terminology without fantasy renaming.
@@ -211,6 +213,8 @@ No standalone multiple-choice quiz is required for this first slice.
 
 In scope:
 
+- Existing player character from the Game Foundation MVP.
+- Existing inventory from the Game Foundation MVP.
 - One mentor NPC.
 - Two quest locations.
 - Six Day 1 device concepts.
@@ -222,6 +226,7 @@ In scope:
 
 Out of scope for this slice:
 
+- Character creation implementation details.
 - MMO multiplayer.
 - Combat.
 - Character classes.
