@@ -1,30 +1,46 @@
-Doe dit één keer:
+# Academy Map — Tiled workflow
 
-1.  npm install
-2.  npm run dev
-3.  Browser open: http://localhost:5173/tileset-generator.html
-    → Klik "Download ccna-tileset.png"
-    → Sla op in: public/assets/maps/ccna-tileset.png
+## Eenmalige setup
 
-4.  Tiled openen (https://www.mapeditor.org/ — gratis)
-    → New Tileset:
-        Type: Based on Tileset Image
-        Source: public/assets/maps/ccna-tileset.png
-        Tile width: 16, Tile height: 16
-        Margin: 0, Spacing: 0
-        ✓ "Embed in map" aanvinken
-        Opslaan als ccna-tileset.tsx in public/assets/maps/
+```
+npm install
+npm run tileset
+```
 
-    → New Map:
-        Orientation: Orthogonal
-        Tile size: 16 x 16
-        Map size: 40 x 30
-        Opslaan als academy.tmx in public/assets/maps/
+Dit genereert:
+- `ccna-tileset.png` — alle LimeZu tiles in één plaatje (voor Tiled)
+- `ccna-tileset.json` — mapping van Tiled GID → originele sheet + coördinaten (voor de game)
 
-5.  Map tekenen. Kolom 0 = tile ID 1 (hout), kolom 1 = tile ID 2 (steen), etc.
-    Zie tile index in de generator pagina.
+## Map maken in Tiled
 
-6.  Exporteren: File → Export As → JSON
-    Opslaan als: public/assets/maps/academy.json
+1. Download Tiled: https://www.mapeditor.org/ (gratis, open source)
 
-7.  npm run dev → speel met je Tiled map
+2. Tiled openen → **New Tileset**
+   - Type: Based on Tileset Image
+   - Source: kies `public/assets/maps/ccna-tileset.png`
+   - Tile width: **16**, Tile height: **16**
+   - Margin: 0, Spacing: 0
+   - ☑ Embed in map
+   - Save as: `ccna-tileset.tsx` in dezelfde folder
+
+3. **New Map** (Ctrl+N)
+   - Orientation: Orthogonal
+   - Tile size: 16 x 16
+   - Map size: 40 x 30 (of groter/kleiner)
+   - Sla op als: `academy.tmx` in `public/assets/maps/`
+
+4. **Map tekenen!** Zie de tiles in je palette.
+
+5. **Export as JSON** — File → Export As → JSON
+   - Sla op als: `public/assets/maps/academy.json`
+
+6. `npm run dev` → je map laadt in de game
+
+## Opnieuw doen
+
+Als je opnieuw `npm run tileset` draait (bv na tilesets updaten), moet je in Tiled de tileset opnieuw laden (File → Reload).
+
+## Walkability
+
+Floors en doors zijn automagisch walkable (sheet-floors, sheet-doors).
+Alles van sheet-walls, sheet-3d-walls, sheet-classroom, sheet-generic is solid.

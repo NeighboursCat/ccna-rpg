@@ -8,12 +8,14 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "node --import tsx --test tests/**/*.test.ts",
-    "test:watch": "node --import tsx --test --watch tests/**/*.test.ts"
+    "test:watch": "node --import tsx --test --watch tests/**/*.test.ts",
+    "tileset": "node scripts/make-tileset.mjs"
   },
   "dependencies": {
     "phaser": "~3.80.0"
   },
   "devDependencies": {
+    "pngjs": "^7.0.0",
     "typescript": "^5.5.0",
     "vite": "^5.4.0",
     "tsx": "^4.16.0"

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>LimeZu Sheet Viewer</title>
+<style>
+  body { font-family: system-ui; background: #111; color: #ccc; padding: 20px; }
+  canvas { border: 2px solid #555; image-rendering: pixelated; margin: 10px 0 30px; }
+  h1 { color: #d6b85f; font-size: 18px; }
+  h2 { color: #aaa; font-size: 14px; margin: 20px 0 5px; }
+  #log { margin: 10px 0; padding: 10px; background: #1a1a1a; font-family: monospace; font-size: 12px; }
+  .ok { color: #5f5; }
+  .err { color: #f55; }
+</style>
+</head>
+<body>
+<h1>LimeZu Sheet Viewer</h1>
+<p>Elke sheet getoond op 2x scale met 16px grid. Noteer welke kolom/rij welke tile is.</p>
+<div id="log"></div>
+<div id="canvases"></div>
+
+<script>
+const SHEETS = [
+  "Room_Builder_Floors_16x16.png",
+  "Room_Builder_Walls_16x16.png",
+  "Room_Builder_3d_walls_16x16.png",
+  "Room_Builder_Arched_Entryways_16x16.png",
+  "5_Classroom_and_library_16x16.png",
+  "1_Generic_16x16.png",
+];
+
+const DIRS = [
+  "Room_Builder_subfiles",
+  "Room_Builder_subfiles",
+  "Room_Builder_subfiles",
+  "Room_Builder_subfiles",
+  "Theme_Sorter",
+  "Theme_Sorter",
+];
+
+const BASE = "/assets/tilesets/moderninteriors-win/1_Interiors/16x16/";
+const logEl = document.getElementById("log");
+const container = document.getElementById("canvases");
+
+function log(msg, cls = "") {
+  logEl.innerHTML += `<span class="${cls}">${msg}</span>\n`;
+}
+
+async function main() {
+  for (let i = 0; i < SHEETS.length; i++) {
+    const url = BASE + DIRS[i] + "/" + SHEETS[i];
+    log(`Laden: ${SHEETS[i]} ...`);
+
+    try {
+      const img = await new Promise((resolve, reject) => {
+        const im = new Image();
+        im.onload = () => resolve(im);
+        im.onerror = () => reject(new Error("fail"));
+        im.src = url;
+      });
+
+      const cols = Math.floor(img.naturalWidth / 16);
+      const rows = Math.floor(img.naturalHeight / 16);
+      const scale = 2;
+      const cvs = document.createElement("canvas");
+      cvs.width = img.naturalWidth * scale;
+      cvs.height = img.naturalHeight * scale;
+      const ctx = cvs.getContext("2d");
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(img, 0, 0, cvs.width, cvs.height);
+
+      // Grid
+      ctx.strokeStyle = "rgba(255,255,255,0.15)";
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= cols; x++) {
+        ctx.beginPath(); ctx.moveTo(x * 16 * scale, 0); ctx.lineTo(x * 16 * scale, cvs.height); ctx.stroke();
+      }
+      for (let y = 0; y <= rows; y++) {
+        ctx.beginPath(); ctx.moveTo(0, y * 16 * scale); ctx.lineTo(cvs.width, y * 16 * scale); ctx.stroke();
+      }
+
+      // Column numbers (top)
+      ctx.fillStyle = "rgba(255,255,100,0.8)";
+      ctx.font = "8px monospace";
+      for (let x = 0; x < cols; x++) {
+        ctx.fillText(x, x * 16 * scale + 2, 8);
+      }
+      // Row numbers (left)
+      for (let y = 0; y < rows; y++) {
+        ctx.fillText(y, 2, y * 16 * scale + 10);
+      }
+
+      const h2 = document.createElement("h2");
+      h2.textContent = `${SHEETS[i]} — ${cols}×${rows} tiles (${img.naturalWidth}×${img.naturalHeight}px)`;
+      container.appendChild(h2);
+      container.appendChild(cvs);
+
+      log(`  OK: ${cols}×${rows} tiles`, "ok");
+    } catch {
+      log(`  FOUT: kan ${SHEETS[i]} niet laden`, "err");
+    }
+  }
+  log("Klaar! Bekijk elke sheet en geef door welke kolom/rij bij welke tile ID hoort.");
+}
+
+main();
+</script>
+</body>
+</html>
