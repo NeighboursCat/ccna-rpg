@@ -1,6 +1,4 @@
 import type {
-  AvatarConfig,
-  AvatarPreset,
   Flashcard,
   FlashcardSet,
   GameState,
@@ -8,49 +6,6 @@ import type {
   Quest,
   QuestProgress,
 } from "../types/index.js";
-
-// === Avatar Presets ===
-
-function makeDefaultAvatar(accent: string): AvatarConfig {
-  return {
-    bodyType: "male",
-    skinTone: "#f2d2ac",
-    hairStyle: "short",
-    hairColor: "#4a3520",
-    clothingTop: "tunic",
-    clothingTopColor: accent,
-    clothingBottom: "pants",
-    clothingBottomColor: "#3a3a3a",
-    accessories: [],
-  };
-}
-
-export const AVATAR_PRESETS: AvatarPreset[] = [
-  {
-    id: "apprentice-blue",
-    name: "Blue Apprentice",
-    accent: "#4d8cff",
-    avatar: makeDefaultAvatar("#4d8cff"),
-  },
-  {
-    id: "apprentice-green",
-    name: "Green Apprentice",
-    accent: "#2faa72",
-    avatar: makeDefaultAvatar("#2faa72"),
-  },
-  {
-    id: "apprentice-red",
-    name: "Red Apprentice",
-    accent: "#d45b5b",
-    avatar: makeDefaultAvatar("#d45b5b"),
-  },
-  {
-    id: "apprentice-violet",
-    name: "Violet Apprentice",
-    accent: "#8e68d8",
-    avatar: makeDefaultAvatar("#8e68d8"),
-  },
-];
 
 // === Quest Definitions ===
 
@@ -239,7 +194,7 @@ export function createInitialState(): GameState {
   return {
     player: {
       name: "",
-      avatar: AVATAR_PRESETS[0].avatar,
+      charIndex: 0,
     },
     inventory: [],
     activeQuestId: null,
@@ -263,7 +218,7 @@ export function createInitialState(): GameState {
 
 export function createPlayer(
   state: GameState,
-  params: { name: string; avatar: AvatarConfig }
+  params: { name: string; charIndex: number }
 ): GameState {
   const trimmedName = String(params.name ?? "").trim().slice(0, 24);
   if (!trimmedName) {
@@ -271,7 +226,7 @@ export function createPlayer(
   }
 
   const next = cloneState(state);
-  next.player = { name: trimmedName, avatar: params.avatar };
+  next.player = { name: trimmedName, charIndex: params.charIndex };
   next.activeQuestId = "prologue-enroll";
   next.questProgress["prologue-enroll"].objectives.createProfile = true;
   return updateQuestCompletion(next, "prologue-enroll");

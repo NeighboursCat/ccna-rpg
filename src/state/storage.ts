@@ -1,5 +1,5 @@
 import type { GameState } from "../types/index.js";
-import { AVATAR_PRESETS, createInitialState } from "./gameState.js";
+import { createInitialState } from "./gameState.js";
 
 const STORAGE_KEY = "ccna-rpg-state";
 const STATE_VERSION = 2;
@@ -46,12 +46,7 @@ function migrateFromV1(raw: Record<string, unknown>): GameState {
     base.player.name = String(player.name);
   }
 
-  // Migrate avatar: avatarId → AvatarConfig
-  const avatarId = player?.avatarId as string | undefined;
-  const preset = AVATAR_PRESETS.find((p) => p.id === avatarId);
-  if (preset) {
-    base.player.avatar = preset.avatar;
-  }
+  // charIndex stays at default (0) for migrated saves
 
   // Migrate inventory
   const inventory = raw.inventory as Array<Record<string, unknown>> | undefined;

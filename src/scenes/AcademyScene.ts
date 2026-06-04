@@ -5,45 +5,21 @@ import { getMentorLine } from "../utils/helpers.js";
 
 const TILE = 32;
 
-const TEX: Record<number, string> = {
-  1: "tile-floor",
-  2: "tile-floor2",
-  3: "tile-carpet",
-  10: "tile-wall",
-  11: "tile-wall-top",
-  20: "tile-door",
-};
-
-function isWalkable(gid: number): boolean {
-  return gid === 1 || gid === 2 || gid === 3 || gid === 20;
-}
-
 interface NpcData { col: number; row: number; name: string; tex: string; }
-
 const NPCS: NpcData[] = [
   { col: 19, row: 22, name: "Senior Instructor", tex: "npc-senior" },
 ];
 
-const MAP_EMPTY: number[][] = [];
-for (let r = 0; r < 30; r++) MAP_EMPTY[r] = new Array(40).fill(0);
-
+// Fallback map — procedural when no JSON loaded
 function buildDefaultMap(): number[][] {
   const m: number[][] = [];
   for (let r = 0; r < 30; r++) {
-    m[r] = new Array(40).fill(0);
+    m[r] = new Array(40).fill(-4); // -4 = default floor
     for (let c = 0; c < 40; c++) {
-      if (r === 0) m[r][c] = 11;                    // top wall
-      else if (r === 29) m[r][c] = 10;               // bottom wall
-      else if (c === 0 || c === 39) m[r][c] = 10;    // side walls
-      else if (r === 1) {                             // top inner wall
-        if (c === 19 || c === 20) m[r][c] = 20;       // door
-        else m[r][c] = 10;
-      }
-      else if (r === 28) {                            // bottom inner wall
-        if (c >= 18 && c <= 21) m[r][c] = 20;         // main entrance
-        else m[r][c] = 10;
-      }
-      else m[r][c] = (c + r) % 3 === 0 ? 1 : 2;      // floor
+      if (r === 0) { m[r][c] = -2; continue; }         // top wall
+      if (r === 1) { m[r][c] = c === 19 || c === 20 ? -3 : -2; continue; } // inner top: door at center
+      if (r === 29) { m[r][c] = c >= 18 && c <= 21 ? -3 : -2; continue; } // bottom: entrance
+      if (c === 0 || c === 1 || c === 39 || c === 38) { m[r][c] = -2; continue; } // side walls
     }
   }
   return m;
@@ -54,7 +30,8 @@ export class AcademyScene extends Phaser.Scene {
   private gridX = 19;
   private gridY = 24;
   private moveTimer = 0;
-  private tiles: number[][] = MAP_EMPTY;
+  private tiles: number[][] = [];
+  private tileDefs: Record<string, { sheet: string }> | null = null;
   private mapW = 40;
   private mapH = 30;
 
@@ -66,7 +43,18 @@ export class AcademyScene extends Phaser.Scene {
     this.renderTiles();
     this.renderNPCs();
 
-    this.playerSprite = this.add.image(0, 0, "char-player");
+    // Player sprite — use chosen LimeZu character
+    const state = store.getState();
+    const ci = state.player.charIndex;
+    const charKey = `char-${String(ci + 1).padStart(2, "0")}`;
+    if (this.textures.exists(charKey)) {
+      this.playerSprite = this.add.image(0, 0, charKey);
+    } else if (this.textures.exists("char-fallback")) {
+      this.playerSprite = this.add.image(0, 0, "char-fallback");
+    } else {
+      const g = this.add.graphics(); g.fillStyle(0x4d8cff); g.fillRect(-14, -14, 28, 28);
+      g.generateTexture("fb-p", 28, 28); this.playerSprite = this.add.image(0, 0, "fb-p");
+    }
     this.playerSprite.setDepth(10);
     this.updatePlayerPosition();
 
@@ -77,21 +65,20 @@ export class AcademyScene extends Phaser.Scene {
     this.showMentorDialogue();
     this.scene.launch("HUDScene");
 
-    const s = store.getState();
-    if (!s.questProgress["prologue-enroll"]?.objectives.enterAcademy) {
+    if (!state.questProgress["prologue-enroll"]?.objectives.enterAcademy) {
       store.dispatch((st) => completeObjective(st, "prologue-enroll", "enterAcademy"));
     }
   }
 
+  // ── Map ──
+
   private loadMap(): void {
     try {
       const json = this.cache.json.get("academy-map");
-      if (!json || !Array.isArray(json.tiles)) {
-        this.tiles = buildDefaultMap();
-        return;
-      }
+      if (!json || !Array.isArray(json.tiles)) { this.tiles = buildDefaultMap(); return; }
       this.mapW = json.width ?? 40;
       this.mapH = json.height ?? 30;
+      this.tileDefs = json.tileDefs ?? null;
       this.tiles = [];
       for (let r = 0; r < this.mapH; r++) {
         this.tiles[r] = [];
@@ -99,9 +86,7 @@ export class AcademyScene extends Phaser.Scene {
           this.tiles[r][c] = json.tiles[r]?.[c] ?? 0;
         }
       }
-    } catch {
-      this.tiles = buildDefaultMap();
-    }
+    } catch { this.tiles = buildDefaultMap(); }
   }
 
   private renderTiles(): void {
@@ -110,30 +95,82 @@ export class AcademyScene extends Phaser.Scene {
         const gid = this.tiles[row]?.[col] ?? 0;
         const cx = col * TILE + TILE / 2;
         const cy = row * TILE + TILE / 2;
+
+        // Void
         if (gid === 0) { this.add.rectangle(cx, cy, TILE, TILE, 0x050508).setDepth(-1); continue; }
-        const key = TEX[gid];
-        if (key && this.textures.exists(key)) {
-          this.add.image(cx, cy, key).setDepth(0);
+
+        // Fallback procedural tiles (negative GIDs)
+        if (gid < 0) {
+          if (gid === -2) this.drawWall(cx, cy);        // wall
+          else if (gid === -3) this.drawDoor(cx, cy);    // door
+          else this.drawFloor(cx, cy);                    // floor (-4)
+          continue;
+        }
+
+        // LimeZu tile — from pre-cropped texture
+        const texKey = `tile_${gid}`;
+        if (this.textures.exists(texKey)) {
+          this.add.image(cx, cy, texKey).setDepth(0);
         } else {
-          this.add.rectangle(cx, cy, TILE, TILE, gid >= 20 ? 0x5a3a1a : gid >= 10 ? 0x3a3835 : 0x4a3022).setDepth(0);
+          // Texture not baked yet (sheet not loaded?) — show colored placeholder
+          this.add.rectangle(cx, cy, TILE, TILE, 0x3a3835).setDepth(0);
         }
       }
     }
   }
 
+  private drawFloor(x: number, y: number): void {
+    const g = this.add.graphics();
+    g.fillStyle(0x5c3d2e); g.fillRect(x - 16, y - 16, 32, 32);
+    g.lineStyle(1, 0x4a3022, 0.3);
+    for (let i = 0; i < 3; i++) g.lineBetween(x - 16, y - 12 + i * 12, x + 16, y - 12 + i * 12);
+    g.setDepth(0);
+  }
+
+  private drawWall(x: number, y: number): void {
+    const g = this.add.graphics();
+    g.fillStyle(0x3a3835); g.fillRect(x - 16, y - 16, 32, 32);
+    g.lineStyle(1, 0x2a2825, 0.4);
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 2; c++) g.strokeRect(c * 16 + r % 2 * 8 + x - 16, r * 11 + y - 16, 16, 11);
+    g.setDepth(0);
+  }
+
+  private drawDoor(x: number, y: number): void {
+    const g = this.add.graphics();
+    g.fillStyle(0x5a3a1a); g.fillRect(x - 16, y - 16, 32, 32);
+    g.fillStyle(0xd6b85f); g.fillCircle(x - 2, y, 2); g.fillCircle(x + 2, y, 2);
+    g.setDepth(0);
+  }
+
+  // ── NPCs ──
+
   private renderNPCs(): void {
     for (const npc of NPCS) {
       const px = npc.col * TILE + TILE / 2;
       const py = npc.row * TILE + TILE / 2;
-      if (this.textures.exists(npc.tex)) {
+      // Use character 15 as NPC (or generated fallback)
+      if (this.textures.exists("char-15")) {
+        this.add.image(px, py - 4, "char-15").setDepth(8);
+      } else if (this.textures.exists(npc.tex)) {
         this.add.image(px, py - 4, npc.tex).setDepth(8);
       } else {
         this.add.rectangle(px, py, 24, 24, 0xd6b85f).setDepth(8);
       }
-      this.add.text(px, npc.row * TILE - 8, npc.name, {
+      this.add.text(px, npc.row * TILE - 10, npc.name, {
         fontFamily: "Inter, sans-serif", fontSize: "7px", color: "#d6b85f",
       }).setOrigin(0.5).setDepth(9);
     }
+  }
+
+  // ── Movement ──
+
+  private isWalkable(gid: number): boolean {
+    if (gid < 0) return gid === -3 || gid === -4; // fallback: door & floor
+    if (gid === 0) return false;
+    if (!this.tileDefs) return true; // no defs → everything walkable
+    const def = this.tileDefs[gid];
+    if (!def) return false;
+    return def.sheet === "floors" || def.sheet === "doors";
   }
 
   private setupInput(): void {
@@ -146,7 +183,7 @@ export class AcademyScene extends Phaser.Scene {
       const d = dirs[e.key.toLowerCase()]; if (!d) return;
       const nx = this.gridX + d[0]; const ny = this.gridY + d[1];
       if (nx < 0 || nx >= this.mapW || ny < 0 || ny >= this.mapH) return;
-      if (!isWalkable(this.tiles[ny]?.[nx] ?? 0)) return;
+      if (!this.isWalkable(this.tiles[ny]?.[nx] ?? 0)) return;
       this.gridX = nx; this.gridY = ny;
       this.moveTimer = e.repeat ? 80 : 120;
       this.updatePlayerPosition();

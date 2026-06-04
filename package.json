@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "test": "node --import tsx --test tests/**/*.test.ts",
     "test:watch": "node --import tsx --test --watch tests/**/*.test.ts",
-    "tileset": "node scripts/make-tileset.mjs"
+    "tileset": "node scripts/build-tileset.mjs"
   },
   "dependencies": {
     "phaser": "~3.80.0"

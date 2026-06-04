@@ -1,20 +1,8 @@
 // === Player ===
 
-export interface AvatarConfig {
-  bodyType: "male" | "female";
-  skinTone: string;
-  hairStyle: string;
-  hairColor: string;
-  clothingTop: string;
-  clothingTopColor: string;
-  clothingBottom: string;
-  clothingBottomColor: string;
-  accessories: string[];
-}
-
 export interface PlayerProfile {
   name: string;
-  avatar: AvatarConfig;
+  charIndex: number; // 0-19, maps to char-01 through char-20
 }
 
 // === Inventory ===
@@ -130,13 +118,4 @@ export interface GameState {
   flashcardSets: Record<string, FlashcardSet>;
   version: number;
   lastSaved: string;
-}
-
-// === Avatar presets (simple selection before full creator) ===
-
-export interface AvatarPreset {
-  id: string;
-  name: string;
-  accent: string;
-  avatar: AvatarConfig;
 }

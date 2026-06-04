@@ -1,95 +1,101 @@
 import Phaser from "phaser";
 
 const T = 32;
+const CHAR_DIR = "/assets/tilesets/moderninteriors-win/2_Characters/Character_Generator/0_Premade_Characters/32x32";
+const TILE_BASE = "assets/tilesets/moderninteriors-win/1_Interiors/16x16";
+
+export const CHAR_COUNT = 20;
+
+// All sheets the map editor uses — must match editor.html SHEETS
+const TILE_SHEETS: Array<{ key: string; path: string }> = [
+  { key: "s-floors",     path: `${TILE_BASE}/Room_Builder_subfiles/Room_Builder_Floors_16x16.png` },
+  { key: "s-walls",      path: `${TILE_BASE}/Room_Builder_subfiles/Room_Builder_Walls_16x16.png` },
+  { key: "s-3d-walls",   path: `${TILE_BASE}/Room_Builder_subfiles/Room_Builder_3d_walls_16x16.png` },
+  { key: "s-doors",      path: `${TILE_BASE}/Room_Builder_subfiles/Room_Builder_Arched_Entryways_16x16.png` },
+  { key: "s-classroom",  path: `${TILE_BASE}/Theme_Sorter/5_Classroom_and_library_16x16.png` },
+  { key: "s-generic",    path: `${TILE_BASE}/Theme_Sorter/1_Generic_16x16.png` },
+  { key: "s-living",     path: `${TILE_BASE}/Theme_Sorter/2_LivingRoom_16x16.png` },
+  { key: "s-bedroom",    path: `${TILE_BASE}/Theme_Sorter/4_Bedroom_16x16.png` },
+  { key: "s-kitchen",    path: `${TILE_BASE}/Theme_Sorter/12_Kitchen_16x16.png` },
+  { key: "s-conference", path: `${TILE_BASE}/Theme_Sorter/13_Conference_Hall_16x16.png` },
+];
+
+// editor key → BootScene texture key
+const EDITOR_TO_TEX: Record<string, string> = {
+  floors: "s-floors", walls: "s-walls", "3d-walls": "s-3d-walls",
+  doors: "s-doors", classroom: "s-classroom", generic: "s-generic",
+  living: "s-living", bedroom: "s-bedroom", kitchen: "s-kitchen",
+  conference: "s-conference",
+};
 
 function generateTextures(scene: Phaser.Scene): void {
-  if (scene.textures.exists("tile-floor")) return;
+  if (scene.textures.exists("floor-wood")) return;
 
-  // Floor
-  const wood = scene.make.graphics({ x: 0, y: 0 }, false);
-  wood.fillStyle(0x5c3d2e); wood.fillRect(0, 0, T, T);
-  wood.lineStyle(1, 0x4a3022, 0.4);
-  for (let i = 0; i < 3; i++) wood.lineBetween(0, 4 + i * 12, T, 4 + i * 12);
-  wood.generateTexture("tile-floor", T, T); wood.destroy();
+  const fl = scene.make.graphics({ x: 0, y: 0 }, false);
+  fl.fillStyle(0x5c3d2e); fl.fillRect(0, 0, T, T);
+  fl.lineStyle(1, 0x4a3022, 0.4);
+  for (let i = 0; i < 3; i++) fl.lineBetween(0, 4 + i * 12, T, 4 + i * 12);
+  fl.generateTexture("floor-wood", T, T); fl.destroy();
 
-  // Floor variant
-  const wood2 = scene.make.graphics({ x: 0, y: 0 }, false);
-  wood2.fillStyle(0x6b4a32); wood2.fillRect(0, 0, T, T);
-  wood2.lineStyle(1, 0x553820, 0.4);
-  for (let i = 0; i < 3; i++) wood2.lineBetween(0, 6 + i * 10, T, 6 + i * 10);
-  wood2.generateTexture("tile-floor2", T, T); wood2.destroy();
+  const pi = scene.make.graphics({ x: 0, y: 0 }, false);
+  pi.fillStyle(0x4a4a44); pi.fillRect(6, 0, 20, T);
+  pi.fillStyle(0x5a5a50); pi.fillRect(4, 0, 24, 4); pi.fillRect(5, 4, 22, 2);
+  pi.generateTexture("deco-pillar", T, T); pi.destroy();
 
-  // Carpet
-  const carpet = scene.make.graphics({ x: 0, y: 0 }, false);
-  carpet.fillStyle(0x2a3a4a); carpet.fillRect(0, 0, T, T);
-  for (let y = 3; y < T; y += 7) { carpet.fillStyle(0x3a4a5a, 0.4); carpet.fillRect(0, y, T, 2); }
-  carpet.lineStyle(1, 0x4a5a6a, 0.3); carpet.strokeRect(1, 1, T - 2, T - 2);
-  carpet.generateTexture("tile-carpet", T, T); carpet.destroy();
+  const ba = scene.make.graphics({ x: 0, y: 0 }, false);
+  ba.fillStyle(0x2a4a6b); ba.fillRect(8, 0, 16, 24);
+  ba.fillStyle(0xd6b85f, 0.8); ba.fillCircle(16, 8, 3);
+  ba.fillStyle(0x2a4a6b); ba.fillTriangle(8, 24, 24, 24, 16, T);
+  ba.generateTexture("deco-banner", T, T); ba.destroy();
 
-  // Wall
-  const wall = scene.make.graphics({ x: 0, y: 0 }, false);
-  wall.fillStyle(0x3a3835); wall.fillRect(0, 0, T, T);
-  wall.lineStyle(1, 0x2a2825, 0.5);
-  for (let r = 0; r < 3; r++) for (let c = 0; c < 2; c++) wall.strokeRect(c * 16 + (r % 2) * 8, r * 11, 16, 11);
-  wall.generateTexture("tile-wall", T, T); wall.destroy();
+  const ca = scene.make.graphics({ x: 0, y: 0 }, false);
+  ca.fillStyle(0x2a1a0a); ca.fillRect(12, 18, 8, 4); ca.fillRect(14, 10, 4, 10);
+  ca.fillStyle(0xd6b85f, 0.9); ca.fillCircle(16, 7, 3);
+  ca.fillStyle(0xfff8c0, 0.7); ca.fillCircle(16, 6, 2);
+  ca.generateTexture("deco-candle", T, T); ca.destroy();
 
-  // Wall top
-  const wtop = scene.make.graphics({ x: 0, y: 0 }, false);
-  wtop.fillStyle(0x3a3835); wtop.fillRect(0, 0, T, T);
-  wtop.lineStyle(1, 0x2a2825, 0.5);
-  for (let r = 0; r < 2; r++) for (let c = 0; c < 2; c++) wtop.strokeRect(c * 16 + (r % 2) * 8, r * 11, 16, 11);
-  wtop.fillStyle(0x3d2010); wtop.fillRect(0, 24, T, 8);
-  wtop.fillStyle(0x4a2a18, 0.5); wtop.fillRect(0, 24, T, 2);
-  wtop.generateTexture("tile-wall-top", T, T); wtop.destroy();
+  const p = scene.make.graphics({ x: 0, y: 0 }, false);
+  p.fillStyle(0x4d8cff); p.fillRect(8, 14, 16, 14);
+  p.fillStyle(0xf2d2ac); p.fillCircle(16, 10, 7);
+  p.fillStyle(0x3a1a08); p.fillRect(9, 4, 14, 5);
+  p.fillStyle(0x1a1a1a); p.fillCircle(14, 9, 1); p.fillCircle(18, 9, 1);
+  p.fillStyle(0x2a2a3a); p.fillRect(9, 26, 6, 6); p.fillRect(17, 26, 6, 6);
+  p.generateTexture("char-fallback", 32, 32); p.destroy();
+}
 
-  // Door
-  const door = scene.make.graphics({ x: 0, y: 0 }, false);
-  door.fillStyle(0x3a3835); door.fillRect(0, 0, T, T);
-  door.fillStyle(0x5a3a1a); door.fillRect(3, 1, 12, T - 2); door.fillRect(17, 1, 12, T - 2);
-  door.fillStyle(0xd6b85f); door.fillCircle(14, 16, 2); door.fillCircle(18, 16, 2);
-  door.generateTexture("tile-door", T, T); door.destroy();
+/**
+ * Pre-crop each tile used in the map into its own 32×32 texture.
+ * Called once in create() after all assets are loaded.
+ */
+export function bakeTileTextures(scene: Phaser.Scene): void {
+  let tileDefs: Record<string, { sheet: string; col: number; row: number }> | null = null;
+  try {
+    const json = scene.cache.json.get("academy-map");
+    if (json?.tileDefs) tileDefs = json.tileDefs;
+  } catch { /* no map */ }
 
-  // Title textures
-  const pillar = scene.make.graphics({ x: 0, y: 0 }, false);
-  pillar.fillStyle(0x4a4a44); pillar.fillRect(6, 0, 20, T);
-  pillar.fillStyle(0x5a5a50); pillar.fillRect(4, 0, 24, 4); pillar.fillRect(5, 4, 22, 2);
-  pillar.generateTexture("deco-pillar", T, T); pillar.destroy();
+  if (!tileDefs) return;
 
-  const banner = scene.make.graphics({ x: 0, y: 0 }, false);
-  banner.fillStyle(0x2a4a6b); banner.fillRect(8, 0, 16, 24);
-  banner.fillStyle(0xd6b85f, 0.8); banner.fillCircle(16, 8, 3);
-  banner.fillStyle(0x2a4a6b); banner.fillTriangle(8, 24, 24, 24, 16, T);
-  banner.generateTexture("deco-banner", T, T); banner.destroy();
+  for (const [gidStr, def] of Object.entries(tileDefs)) {
+    const texKey = `tile_${gidStr}`;
+    if (scene.textures.exists(texKey)) continue;
 
-  const candle = scene.make.graphics({ x: 0, y: 0 }, false);
-  candle.fillStyle(0x2a1a0a); candle.fillRect(12, 18, 8, 4); candle.fillRect(14, 10, 4, 10);
-  candle.fillStyle(0xd6b85f, 0.9); candle.fillCircle(16, 7, 3);
-  candle.fillStyle(0xfff8c0, 0.7); candle.fillCircle(16, 6, 2);
-  candle.generateTexture("deco-candle", T, T); candle.destroy();
+    const sheetKey = EDITOR_TO_TEX[def.sheet];
+    if (!sheetKey) continue;
 
-  const floorW = scene.make.graphics({ x: 0, y: 0 }, false);
-  floorW.fillStyle(0x5c3d2e); floorW.fillRect(0, 0, T, T);
-  floorW.lineStyle(1, 0x4a3022, 0.4);
-  for (let i = 0; i < 3; i++) floorW.lineBetween(0, 4 + i * 12, T, 4 + i * 12);
-  floorW.generateTexture("floor-wood", T, T); floorW.destroy();
+    const srcTex = scene.textures.get(sheetKey);
+    if (!srcTex) continue;
 
-  // Player
-  const player = scene.make.graphics({ x: 0, y: 0 }, false);
-  player.fillStyle(0x4d8cff); player.fillRect(8, 14, 16, 14);
-  player.fillStyle(0xf2d2ac); player.fillCircle(16, 10, 7);
-  player.fillStyle(0x3a1a08); player.fillRect(9, 4, 14, 5);
-  player.fillStyle(0x1a1a1a); player.fillCircle(14, 9, 1); player.fillCircle(18, 9, 1);
-  player.fillStyle(0x2a2a3a); player.fillRect(9, 26, 6, 6); player.fillRect(17, 26, 6, 6);
-  player.generateTexture("char-player", 32, 32); player.destroy();
+    const src = srcTex.getSourceImage() as CanvasImageSource;
+    if (!src) continue;
 
-  // NPC Senior
-  const npc = scene.make.graphics({ x: 0, y: 0 }, false);
-  npc.fillStyle(0x3a2a4a); npc.fillRect(6, 14, 20, 16);
-  npc.fillStyle(0xe0c0a0); npc.fillCircle(16, 9, 7);
-  npc.fillStyle(0x8a8a8a); npc.fillRect(9, 3, 14, 5);
-  npc.fillStyle(0x1a1a1a); npc.fillCircle(13, 9, 2); npc.fillCircle(19, 9, 2);
-  npc.fillStyle(0xd6b85f, 0.6); npc.fillRect(6, 14, 20, 2);
-  npc.generateTexture("npc-senior", 32, 32); npc.destroy();
+    // Crop 16×16 from source, draw at 32×32 (2× upscale)
+    const ct = scene.textures.createCanvas(texKey, 32, 32);
+    const ctx = ct.getContext();
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(src, def.col * 16, def.row * 16, 16, 16, 0, 0, 32, 32);
+    ct.refresh();
+  }
 }
 
 export class BootScene extends Phaser.Scene {
@@ -113,14 +119,29 @@ export class BootScene extends Phaser.Scene {
     }).setOrigin(0.5);
 
     this.load.on("progress", (v: number) => { fill.width = (barW - 4) * v; });
-    this.load.on("complete", () => { st.setText("Ready"); });
 
-    // Try loading map JSON — non-fatal if missing
-    this.load.json("academy-map", "/assets/maps/academy.json");
+    let total = 0; let loaded = 0;
+    const count = () => { total++; };
+    const onfile = () => { loaded++; st.setText(`Loading... ${loaded}/${total}`); };
+
+    // Characters
+    for (let i = 1; i <= CHAR_COUNT; i++) {
+      count();
+      this.load.image(`char-${String(i).padStart(2, "0")}`, `${CHAR_DIR}/Premade_Character_32x32_${String(i).padStart(2, "0")}.png`);
+    }
+
+    // Map JSON (editor export)
+    count(); this.load.json("academy-map", "/assets/maps/academy.json");
+
+    // Tile sheets
+    for (const s of TILE_SHEETS) { count(); this.load.image(s.key, s.path); }
+
+    this.load.on("filecomplete", onfile);
   }
 
   create(): void {
     generateTextures(this);
+    bakeTileTextures(this);
     this.time.delayedCall(300, () => this.scene.start("TitleScene"));
   }
 }
