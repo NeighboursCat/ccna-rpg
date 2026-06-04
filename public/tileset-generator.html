@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>CCNA RPG — Tileset Generator</title>
+<style>
+  body { font-family: monospace; background: #111; color: #ccc; padding: 20px; }
+  canvas { border: 1px solid #333; image-rendering: pixelated; margin: 10px 0; }
+  button { padding: 8px 16px; background: #d6b85f; border: 0; border-radius: 4px; cursor: pointer; font-weight: bold; }
+  button:hover { background: #e8cc60; }
+  h1 { color: #d6b85f; }
+  #status { margin: 10px 0; padding: 8px; background: #222; border-radius: 4px; }
+  .tile-row { margin: 4px 0; }
+  .tile-row span { display: inline-block; width: 20px; text-align: center; }
+</style>
+</head>
+<body>
+<h1>CCNA RPG Tileset Generator</h1>
+<p>Genereert één gecombineerde tileset PNG uit LimeZu Modern Interiors sheets.</p>
+<p>Open dit in je browser terwijl <code>npm run dev</code> draait op <code>http://localhost:5173/tileset-generator.html</code></p>
+
+<div id="status">Wachten...</div>
+<canvas id="preview"></canvas>
+<div id="index"></div>
+<button id="dl" style="display:none">Download ccna-tileset.png</button>
+
+<script>
+const TILE = 16;
+
+const SHEETS = {
+  "sheet-floors":    "/assets/tilesets/moderninteriors-win/1_Interiors/16x16/Room_Builder_subfiles/Room_Builder_Floors_16x16.png",
+  "sheet-walls":     "/assets/tilesets/moderninteriors-win/1_Interiors/16x16/Room_Builder_subfiles/Room_Builder_Walls_16x16.png",
+  "sheet-3d-walls":  "/assets/tilesets/moderninteriors-win/1_Interiors/16x16/Room_Builder_subfiles/Room_Builder_3d_walls_16x16.png",
+  "sheet-classroom": "/assets/tilesets/moderninteriors-win/1_Interiors/16x16/Theme_Sorter/5_Classroom_and_library_16x16.png",
+  "sheet-generic":   "/assets/tilesets/moderninteriors-win/1_Interiors/16x16/Theme_Sorter/1_Generic_16x16.png",
+  "sheet-doors":     "/assets/tilesets/moderninteriors-win/1_Interiors/16x16/Room_Builder_subfiles/Room_Builder_Arched_Entryways_16x16.png",
+};
+
+// Each tile: [sheetKey, cropX, cropY, label]
+const TILES = [
+  [SHEETS["sheet-floors"],    0,   0,  "1 = Wood"],
+  [SHEETS["sheet-floors"],    16,  0,  "2 = Stone"],
+  [SHEETS["sheet-floors"],    32,  0,  "3 = Carpet"],
+  [SHEETS["sheet-floors"],    48,  0,  "4 = Checkered"],
+  [SHEETS["sheet-walls"],     0,   0,  "10 = Wall stone"],
+  [SHEETS["sheet-3d-walls"],  0,   0,  "11 = Wall top"],
+  [SHEETS["sheet-3d-walls"],  16,  0,  "12 = Wall panel"],
+  [SHEETS["sheet-classroom"], 48,  0,  "13 = Bookshelf"],
+  [SHEETS["sheet-doors"],     0,   0,  "20 = Door double"],
+  [SHEETS["sheet-doors"],     32,  0,  "21 = Door single"],
+  [SHEETS["sheet-classroom"], 0,   32, "30 = Desk"],
+  [SHEETS["sheet-classroom"], 16,  32, "31 = Chair"],
+  [SHEETS["sheet-classroom"], 32,  32, "32 = Table"],
+  [SHEETS["sheet-classroom"], 48,  32, "33 = Podium"],
+  [SHEETS["sheet-generic"],   0,   0,  "40 = Window"],
+  [SHEETS["sheet-generic"],   16,  0,  "41 = Candle"],
+  [SHEETS["sheet-generic"],   32,  0,  "42 = Pillar"],
+  [SHEETS["sheet-generic"],   48,  0,  "43 = Banner"],
+  [SHEETS["sheet-generic"],   64,  0,  "44 = Plant"],
+];
+
+const status = document.getElementById("status");
+const preview = document.getElementById("preview");
+const indexDiv = document.getElementById("index");
+const dlBtn = document.getElementById("dl");
+
+function setStatus(msg) { status.textContent = msg; }
+
+async function loadImage(url) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error("Failed: " + url));
+    img.src = url;
+  });
+}
+
+function generate(srcImages) {
+  const w = TILES.length * TILE;
+  const h = TILE;
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  ctx.imageSmoothingEnabled = false;
+
+  // Fill with magenta for easy identification of missing tiles
+  ctx.fillStyle = "#ff00ff";
+  ctx.fillRect(0, 0, w, h);
+
+  let idxHTML = "";
+  for (let i = 0; i < TILES.length; i++) {
+    const [sheetUrl, cx, cy, label] = TILES[i];
+    const src = srcImages.get(sheetUrl);
+    if (src) {
+      ctx.drawImage(src, cx, cy, TILE, TILE, i * TILE, 0, TILE, TILE);
+    }
+    idxHTML += `<div class="tile-row"><span>${i}</span> ${label}</div>`;
+  }
+
+  // Preview: show at 4x scale
+  preview.width = w * 3;
+  preview.height = h * 3;
+  const prevCtx = preview.getContext("2d");
+  prevCtx.imageSmoothingEnabled = false;
+  prevCtx.drawImage(canvas, 0, 0, w * 3, h * 3);
+
+  indexDiv.innerHTML = "<h3>Kolommen:</h3>" + idxHTML;
+
+  dlBtn.style.display = "block";
+  dlBtn.onclick = () => {
+    const link = document.createElement("a");
+    link.download = "ccna-tileset.png";
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+  };
+
+  setStatus(`Klaar! ${TILES.length} tiles gegenereerd. Klik Download. Sla op in: public/assets/maps/ccna-tileset.png`);
+}
+
+async function main() {
+  setStatus("Laden van spritesheets...");
+  const srcImages = new Map();
+  let loaded = 0;
+  const uniqueUrls = [...new Set(TILES.map(t => t[0]))];
+  for (const url of uniqueUrls) {
+    try {
+      srcImages.set(url, await loadImage(url));
+      loaded++;
+      setStatus(`Laden... ${loaded}/${uniqueUrls.length}`);
+    } catch (err) {
+      setStatus(`FOUT: ${err.message}`);
+      return;
+    }
+  }
+  generate(srcImages);
+}
+
+main();
+</script>
+</body>
+</html>

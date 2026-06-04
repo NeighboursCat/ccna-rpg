@@ -1,207 +1,149 @@
 # Game Foundation MVP
-
-Date: 2026-06-03
+**Date:** 2026-06-04
+**Versie:** 1.3 (Uitgebreid met account, character creator, LimeZu, homelab, flashcards etc.)
 
 ## Goal
 
-Create the smallest RPG foundation needed before building the CCNA quest content. The first playable version should feel like a game with a player character and inventory, not just a sequence of lessons.
+Maak de kleinste toch solide RPG-foundation die aanvoelt als een echte game, met een duidelijke player character, inventory en interactieve elementen.
 
-This foundation supports the first CCNA learning arc:
-
-- Day 1: Network Devices
-- Day 2: Interfaces and Cables
+Deze foundation ondersteunt de eerste CCNA leerlijn (Day 1 & 2) en biedt ruimte voor latere uitbreiding, terwijl de kern behouden blijft: een student in een fantasy Network Academy.
 
 ## Design Principles
 
-- Keep the game foundation small and expandable.
-- Make the player feel like a student entering a fantasy network academy.
-- Use real CCNA item names once networking content appears.
-- Avoid large MMO systems until the single-player core works.
-- Store player state in a way that can later support quests, multiplayer, and persistence.
+- Houd de foundation klein, coherent en uitbreidbaar.
+- De speler moet zich direct een student in een Network Academy voelen.
+- Gebruik echte CCNA termen en items waar relevant.
+- Balans tussen eenvoud (originele MVP) en gewenste uitbreidingen (account, character creator, homelab, etc.).
+- **Visuele stijl**: Mooie, moderne stylized pixel art met LimeZu tilesets.
+- Prioriteit aan speelplezier en leerervaring boven complexiteit.
 
-## MVP Flow
+## Belangrijkste Features voor deze MVP
 
-The first-time player flow is:
+- **Account systeem**: Registreren / Inloggen met cloud opslag
+- **Character Creation**: Basis + uitgebreide opties (lichaam, haar, kleding, kleuren)
+- **Open Academy omgeving**: Eenvoudig rondlopen (met LimeZu tilesets)
+- **Inventory** met inspect functionaliteit
+- **Store**: Items kopen met Academy Credits
+- **Homelab**: Basis interactie met apparatuur
+- **Flashcard systeem**: Eigen kaarten + preset sets
+- **Quest & Progressie** systeem
 
-1. Start the game.
-2. Create a character.
-3. Enter a player name.
-4. Choose a simple avatar.
-5. Arrive at the academy.
-6. Meet the Senior Network Instructor.
-7. Open the inventory for the first time.
-8. Begin Day 1: Network Devices.
+## MVP Flow (Nieuwe Speler)
 
-## Character Creation
+1. Game starten → Account aanmaken / Inloggen
+2. Character Creation (naam + uitgebreide avatar)
+3. Spawn in de Academy Hall (LimeZu tiles)
+4. Prologue quest: Kennismaking met Senior Network Instructor
+5. Inventory openen
+6. Naar de Store gaan
+7. Items kopen en inspecteren
+8. Apparatuur naar persoonlijke Homelab slepen
+9. Basis interactie in Homelab (plaatsen, rotaten, kabels)
+10. Flashcards gebruiken
+11. Start Day 1: Network Devices
 
-Character creation should include only:
+## Visuele Assets
 
-- Player name
-- Avatar selection
+- **Tilesets / Maps**: **LimeZu Modern Interiors** packs (Academy Hall, Homelab, Store, etc.)
+- **Character Creation**: Modular LPC of vergelijkbare customizable sprite packs
+- **Apparatuur**: Losse sprites voor switches, routers, kabels
 
-### Player Name
+## Karakter Creatie
 
-Requirements:
-
-- Required before starting the game.
-- Used in mentor dialogue.
-- Stored in player state.
-- Can be simple text for MVP.
-
-Validation:
-
-- Cannot be empty.
-- Leading and trailing whitespace is trimmed.
-- Very long names should be capped to keep UI stable.
-
-### Avatar Selection
-
-The MVP should offer a small fixed set of academy student avatars.
-
-Requirements:
-
-- 3 to 6 selectable avatar options.
-- One default option selected.
-- Avatar is visible in the game world or player panel.
-- Avatar choice is stored in player state.
-
-Out of scope:
-
-- Detailed character editor.
-- Stats.
-- Classes.
-- Equipment appearance.
-- Cosmetic unlocks.
+- **Verplicht**: Player name
+- **Uitgebreid**:
+  - Lichaamstype
+  - Haarkleur + kapsels
+  - Kleding (boven/onder + kleuren)
+  - Accessoires (bril, etc.)
+  - Real-time preview
+- Avatar wordt opgeslagen in player state
 
 ## Player State
 
-The MVP player state should contain:
-
-- Player name
-- Selected avatar id
-- Inventory items
-- Current quest id
-- Quest objective progress
-
-Suggested shape:
-
-- PlayerProfile: name, avatarId
-- Inventory: list of inventory entries
-- QuestProgress: activeQuestId, completedQuestIds, objective states
+Bevat:
+- `profile`: name, avatarData (uitgebreid object)
+- `inventory`: lijst van items
+- `questProgress`: activeQuestId, completedQuestIds, objectives
+- `academyCredits`
+- `homelabLayout`
+- `flashcardProgress`
 
 ## Inventory
 
-The inventory is required because Day 2 depends on buying and using cables.
+- Grid weergave
+- Item inspect (naam, beschrijving, afbeelding, specs)
+- Quest item marker
+- "Place in Homelab" knop voor apparatuur
+- Toevoegen via Store of quests
 
-### Inventory Requirements
+## Store
 
-The MVP inventory should support:
+- Eenvoudige valuta: **Academy Credits**
+- Koopbare items: UTP cables, Console cables, Switches (bijv. Catalyst 2960), Routers, etc.
+- Direct toevoegen aan inventory
 
-- Showing owned items.
-- Showing item name.
-- Showing a short item description.
-- Marking some items as quest items.
-- Adding items from a shop or quest interaction.
-- Using an item when a quest objective asks for it.
+## Homelab
 
-### Inventory UI
+- Persoonlijke homelab ruimte
+- Drag & drop apparatuur uit inventory
+- Roteren (90° stappen) + flippen
+- Klikbare poorten
+- Visueel kabels aansluiten
+- Inspecteren en basis configuratie (via console kabel)
 
-The inventory can be a simple panel or grid.
+## Flashcard Systeem
 
-Each item should show:
-
-- Item name
-- Optional small icon or placeholder image
-- Quantity, if more than one
-- Quest item marker, if relevant
-
-Selecting an item should show:
-
-- Full item name
-- Description
-- Use action, when the current context allows it
-
-## Initial Items
-
-The player can start with an empty inventory.
-
-The first meaningful inventory items arrive during Day 2:
-
-- UTP Ethernet cable
-- Console cable
-
-Future items can include:
-
-- Fiber optic cable
-- RJ-45 connector
-- Router
-- Switch
-- Access Point
-- Network documentation
-
-## Basic Interactions
-
-The foundation should support these interactions:
-
-- Talk to NPC
-- Examine object
-- Pick up or buy item
-- Open inventory
-- Select inventory item
-- Use inventory item in the current context
-
-For MVP, buying does not need a full economy. A shop can simply provide quest items when the player chooses correctly.
+- Eigen flashcards aanmaken
+- Preset sets (o.a. "Network Devices", "Cable Types")
+- Review modus
 
 ## Prologue Quest: Enroll at the Network Academy
 
-This short prologue introduces the game foundation before CCNA Day 1 begins.
+**Objectives:**
+1. Account aanmaken + inloggen
+2. Character Creation voltooien
+3. Praat met Senior Network Instructor
+4. Open inventory
+5. Koop eerste item in de Store
+6. Plaats eerste apparaat in Homelab
 
-### Objectives
+**Completion:**
+- Naam en avatar opgeslagen
+- Inventory geopend
+- Homelab interactie gestart
+- Introductie dialoog voltooid
 
-1. Create your student profile.
-2. Choose an academy avatar.
-3. Enter the academy hall.
-4. Speak to the Senior Network Instructor.
-5. Open your inventory.
+Na voltooiing → Day 1: Network Devices ontgrendeld.
 
-### Completion
+## Out of Scope voor deze MVP
 
-The prologue completes when:
-
-- The player has a saved name.
-- The player has a selected avatar.
-- The inventory has been opened at least once.
-- The Senior Network Instructor has introduced the academy.
-
-After completion, Day 1: Network Devices becomes available.
-
-## Out of Scope
-
-These are intentionally excluded from the foundation MVP:
-
-- Multiplayer.
-- Accounts and authentication.
-- Cloud saves.
-- Combat.
-- Character stats.
-- Character classes.
-- Equipment slots.
-- Crafting.
-- Gold economy.
-- Skill trees.
-- Achievements.
-- Detailed avatar customization.
+- Volledige open wereld quests
+- Multiplayer
+- Geavanceerde 3D physics
+- Volledige SER-ruimte met serverracks
+- Complexe netwerken met meerdere apparaten
+- Combat, skill trees, diep economisch systeem
+- Crafting
 
 ## Acceptance Criteria
 
-- A new player can create a named character.
-- A new player can choose an avatar.
-- The game stores the player name and avatar choice.
-- The player can open an inventory.
-- The inventory can display item names and descriptions.
-- The inventory can hold quest items needed by later quests.
-- The prologue can hand off cleanly into Day 1: Network Devices.
+- Account aanmaken en inloggen werkt + data wordt persistent opgeslagen
+- Uitgebreide character creator is functioneel
+- Speler kan rondlopen in de Academy
+- Inventory + inspect + Store werken
+- Basis Homelab interactie (plaatsen, rotaten, kabels) werkt
+- Flashcard systeem is bruikbaar
+- Prologue flow loopt soepel door naar Day 1
+
+## Tech Stack (Voorgesteld)
+
+- **Engine**: Phaser 4 + enable3d (voor Homelab)
+- **Taal**: TypeScript
+- **Backend**: Supabase of Firebase (auth + database + saves)
+- **UI**: Rex UI + custom modals
+- **Assets**: LimeZu Modern Interiors + modular character packs
 
 ## Next Step
 
-Update the Day 1-2 vertical slice so it depends on this foundation. Then create an implementation plan for the first playable prototype.
+Maak een gedetailleerd implementatieplan met fasering (Fase 1 t/m 4) en prioriteiten.
